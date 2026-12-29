@@ -1,8 +1,10 @@
-import { Feed, candles, contexts, drawField, fieldY, market, model, num, pct } from './engine.js';
+import { Feed, big, candles, contexts, liquidation, market, model, num, pct } from './engine.js';
+import { drawChart } from './chart.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
 const day = {}, px = {};
-const change = (el, m) => { const p = day[m], d = p ? (px[m] / p - 1) * 100 : null; el.textContent = d === null ? '' : `${pct(d)} today`; };
+const moved = (m) => day[m] ? (px[m] / day[m] - 1) * 100 : null;
+const change = (el, m, after = ' today') => { const d = moved(m); el.textContent = d === null ? '' : pct(d) + after; el.dataset.up = d === null ? '' : d >= 0; };
 
 /* A canvas that stays sharp, and rests when nobody can see it */
 function stage(cv, draw) {
@@ -13,29 +15,31 @@ function stage(cv, draw) {
   const loop = (now) => { requestAnimationFrame(loop); if (seen && !document.hidden && now - last > (calm ? 900 : 32)) { last = now; paint(now); } }; requestAnimationFrame(loop);
 }
 
-/* The field */
-const box = $('#field'), plot = $('.plot', box), tip = $('[data-tip]', box), rest = tip.textContent; let shown = 'SP500', got = null, made = null, rowsFor = 0, born = 0, ptr = null, said = '';
+/* The terminal at the top */
+const box = $('#term'), T = (k) => $(`[data-t=${k}]`, box), tabsM = $$('[data-m]', box), tk = $('.tk', box), ctx = {}; let shown = 'SP500', got = null, made = null, born = 0, ptr = null, long = true, legend = '';
+const lev = () => +T('range').value, liq = () => liquidation(px[shown], lev(), long, market(shown).lev);
 async function show(m) {
-  shown = m; $$('[data-m]', box).forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === m)); $$('.pile', box).forEach((p) => { p.hidden = true; });
-  const d = await candles(market(m), '4h', 180); if (shown !== m) return;
-  got = d; made = null; born = 0; px[m] ??= d.rows.at(-1).c; label(); feed.watch(m);
-  $('[data-src]', box).textContent = d.live ? 'Estimated from volume on Hyperliquid over the last 30 days.' : 'Sample prices, because Hyperliquid can’t be reached right now.';
+  const mk = market(m); shown = m; tabsM.forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === m)); got = null; T('id').textContent = m; T('name').textContent = mk.name; T('lev').textContent = `${mk.lev}×`; T('go').href = `https://hyperdash-app.vercel.app/#trade/${m}`; T('asks').textContent = T('bids').textContent = '';
+  T('range').max = mk.lev; feed.watch(m); label(); const d = await candles(mk, '4h', 180); if (shown !== m) return; got = d; made = model(d.rows, mk.lev, 72); born = 0; px[m] ??= d.rows.at(-1).c; label();
 }
-const label = () => { $('[data-px]', box).textContent = num(px[shown], market(shown).dp); change($('[data-day]', box), shown); };
-const feed = new Feed({ onPx: (up) => { Object.assign(px, up); if (got) label(); quote(); }, onBook() {}, onState() {} });
-stage($('canvas', plot), (c, w, h, t) => {
-  if (!got) return; const mk = market(shown), rows = Math.round(h / 7), ahead = w < 700 ? .36 : .24;
-  if (!made || rowsFor !== rows) { made = model(got.rows, mk.lev, rows); rowsFor = rows; piles(w, h, ahead); }
-  born ||= t; const x = calm ? 1 : Math.min(1, (t - born) / 1.7), e = 1 - (1 - x) ** 3, live = { ...got.rows.at(-1), c: px[shown] };
-  drawField(c, w, h, { ...made, px: px[shown], k: [...got.rows.slice(0, -1), live] }, { t, reveal: e, amp: e, ahead, ptr, line: w < 700 ? 1.75 : 2.25 });
-  if (ptr) { const p = made.lo + (h - 14 - ptr.y) / (h - 48) * (made.hi - made.lo), heat = made.heat(p); c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, ptr.y); c.lineTo(w, ptr.y); c.stroke(); const s = `At ${num(p, mk.dp)}, ${pct((p / px[shown] - 1) * 100, 1)} from here: ${heat > .75 ? 'a lot of leverage would be liquidated.' : heat > .3 ? 'some leverage would be liquidated.' : 'very little would be liquidated.'}`; if (s !== said) tip.textContent = said = s; }
+function label() {
+  const m = market(shown), p = px[shown] ?? m.px, x = ctx[shown], x1 = lev(), size = +T('size').value.replace(/[^\d.]/g, '') || 0, none = long && x1 === 1;
+  tabsM.forEach((b) => { const k = market(b.dataset.m); $('[data-px]', b).textContent = num(px[k.id] ?? k.px, k.dp); change($('[data-day]', b), k.id, ''); });
+  T('px').textContent = T('mid').textContent = num(p, m.dp); change(T('day'), shown, ''); if (x) { T('vol').textContent = big(x.vol); T('oi').textContent = big(x.oi); T('fund').textContent = pct(x.fund * 100, 4); }
+  px[shown] ??= p; T('x').textContent = `${x1}×`; T('range').style.setProperty('--p', `${(x1 - 1) / (m.lev - 1) * 100}%`); T('liq').textContent = none ? 'None' : num(liq(), m.dp); T('away').textContent = none ? '–' : `${(Math.abs(liq() / p - 1) * 100).toFixed(1)}% ${long ? 'below' : 'above'}`; T('cost').textContent = `$${num(size / x1, 0)}`;
+}
+function book({ bids, asks }) {
+  const m = market(shown), n = 7, side = (r) => { let t = 0; return r.slice(0, n).map(([p, s]) => [p, s * p, t += s * p]); }, a = side(asks), b = side(bids), top = Math.max(a.at(-1)?.[2] || 1, b.at(-1)?.[2] || 1), row = ([p, s, t]) => `<tr style="--f:${(t / top * 100).toFixed(1)}%"><td>${num(p, m.dp)}</td><td>${big(s).slice(1)}</td><td>${big(t).slice(1)}</td></tr>`;
+  T('asks').innerHTML = a.map(row).reverse().join(''); T('bids').innerHTML = b.map(row).join(''); T('spread').textContent = a[0] && b[0] ? `Spread ${num(Math.max(0, a[0][0] - b[0][0]), m.dp)}` : '';
+}
+const feed = new Feed({ onPx: (up) => { Object.assign(px, up); label(); quote(); }, onBook: book, onState: (s) => { T('live').textContent = s === 'live' ? 'Live from Hyperliquid' : 'Sample prices, because Hyperliquid can’t be reached right now'; T('live').dataset.on = s === 'live'; } });
+stage($('canvas', box), (c, w, h, t) => {
+  if (!got) return c.clearRect(0, 0, w, h); const m = market(shown); born ||= t; const e = calm ? 1 : Math.min(1, (t - born) / .7), k = drawChart(c, w, h, { rows: got.rows, g: made, px: px[shown], dp: m.dp, ptr, show: 1 - (1 - e) ** 3, marks: lev() === 1 && long ? [] : [{ price: liq(), text: `You’d be liquidated at ${num(liq(), m.dp)}`, warn: true }], volume: h < 340 ? 28 : 44 });
+  const say = `O ${num(k.o, m.dp)}  H ${num(k.h, m.dp)}  L ${num(k.l, m.dp)}  C ${num(k.c, m.dp)}`; if (say !== legend) T('tip').textContent = legend = say;
 });
-function piles(w, h, ahead) {
-  const ys = { above: made.above && fieldY(made, h, made.above.price), below: made.below && fieldY(made, h, made.below.price) }, now = fieldY(made, h, px[shown]);
-  for (const el of $$('.pile', box)) { const p = made[el.dataset.pile]; if (!p) { el.hidden = true; continue; } const up = el.dataset.pile === 'above', y = up ? Math.min(ys.above - 8, now - 34) : Math.max(ys.below + 30, now + 58); el.style.top = `${Math.min(h - 8, Math.max(60, y))}px`; $('span', el).textContent = `${num(p.price, market(shown).dp)}, ${pct(p.away * 100, 1)}`; el.hidden = false; el.style.left = `${Math.min(w * (1 - ahead) + 22, w - el.offsetWidth - (w < 560 ? -8 : 8))}px`; }
-}
-plot.addEventListener('pointermove', (e) => { const b = plot.getBoundingClientRect(); ptr = { x: e.clientX - b.left, y: e.clientY - b.top }; }); plot.addEventListener('pointerleave', () => { ptr = null; tip.textContent = rest; said = ''; });
-$$('[data-m]', box).forEach((b) => b.addEventListener('click', () => show(b.dataset.m)));
+const plot = $('.plot', box); plot.addEventListener('pointermove', (e) => { const b = plot.getBoundingClientRect(); ptr = { x: e.clientX - b.left, y: e.clientY - b.top }; }); plot.addEventListener('pointerleave', () => { ptr = null; });
+tabsM.forEach((b) => b.addEventListener('click', () => show(b.dataset.m))); T('range').addEventListener('input', label); T('size').addEventListener('input', label);
+$$('[data-side]', box).forEach((b) => b.addEventListener('click', () => { long = b.dataset.side === 'long'; tk.dataset.long = long; $$('[data-side]', box).forEach((x) => x.setAttribute('aria-pressed', x === b)); label(); }));
 
 /* The markets */
 let on = 'SP500'; const q = (k) => $(`[data-q=${k}]`);
@@ -57,7 +61,7 @@ need.addEventListener('input', price); $$('[data-bill]').forEach((b) => b.addEve
 stage($('.end canvas'), (c, w, h) => {
   c.clearRect(0, 0, w, h); if (!got) return; const n = Math.min(got.rows.length, Math.floor(w / 11)), k = got.rows.slice(-n).map((x) => ({ ...x })), z = k.at(-1); z.c = px[shown]; z.h = Math.max(z.h, z.c); z.l = Math.min(z.l, z.c);
   const lo = Math.min(...k.map((x) => x.l)), hi = Math.max(...k.map((x) => x.h)), Y = (p) => 24 + (hi - p) / (hi - lo) * (h - 60), bw = (w - 40) / n;
-  k.forEach((x, i) => { const X = i * bw + bw / 2, up = x.c >= x.o, a = .16 + .5 * (i / n) ** 2, y0 = Y(Math.max(x.o, x.c)), y1 = Y(Math.min(x.o, x.c)), b = bw * .6; c.strokeStyle = c.fillStyle = 'rgba(255,255,255,' + (up ? a : a * .75) + ')'; c.lineWidth = 1; c.beginPath(); c.moveTo(X, Y(x.h)); c.lineTo(X, y0); c.moveTo(X, y1); c.lineTo(X, Y(x.l)); c.stroke(); up ? c.fillRect(X - b / 2, y0, b, Math.max(1, y1 - y0)) : c.strokeRect(X - b / 2, y0, b, Math.max(1, y1 - y0)); });
+  k.forEach((x, i) => { const X = i * bw + bw / 2, up = x.c >= x.o, a = .16 + .5 * (i / n) ** 2, y0 = Y(Math.max(x.o, x.c)), y1 = Y(Math.min(x.o, x.c)), b = bw * .6; c.strokeStyle = c.fillStyle = (up ? 'rgba(46,212,127,' : 'rgba(255,92,108,') + a + ')'; c.lineWidth = 1; c.beginPath(); c.moveTo(X, Y(x.h)); c.lineTo(X, y0); c.moveTo(X, y1); c.lineTo(X, Y(x.l)); c.stroke(); c.fillRect(X - b / 2, y0, b, Math.max(1, y1 - y0)); });
   c.setLineDash([2, 5]); c.strokeStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(0, Y(z.c)); c.lineTo(w, Y(z.c)); c.stroke(); c.setLineDash([]);
 });
 
@@ -79,4 +83,4 @@ function look() {
 }
 const ask = () => { if (!busy) { busy = true; requestAnimationFrame(look); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); look();
 const ready = () => root.classList.add('ready'); Promise.all([document.fonts.ready, new Promise((r) => document.readyState === 'complete' ? r() : addEventListener('load', r))]).then(() => setTimeout(ready, 120)); setTimeout(ready, 4000);
-feed.start(); show('SP500'); contexts().then((all) => { for (const [m, c] of Object.entries(all)) { day[m] = c.prev; px[m] = c.px; } label(); quote(); }).catch(() => {});
+feed.start(); show('SP500'); contexts().then((all) => { for (const [m, c] of Object.entries(all)) { day[m] = c.prev; px[m] = c.px; ctx[m] = c; } label(); quote(); }).catch(() => {});

@@ -34,7 +34,7 @@ const CLASSES = ['Everything', 'Equities', 'Commodities', 'FX', 'Crypto'];
 
 const ld = { '@context': 'https://schema.org', '@graph': [
   { '@type': 'WebSite', '@id': `${URL_}/#site`, url: URL_, name: 'Hyperdash redesign concept', publisher: { '@type': 'Organization', name: 'Finrez', url: 'https://finrez.xyz' } },
-  { '@type': 'WebPage', '@id': `${URL_}/#page`, url: URL_, name: TITLE, description: DESC, isPartOf: { '@id': `${URL_}/#site` }, about: { '@type': 'Organization', name: 'Hyperdash', url: HD, email: 'support@hyperdash.com' }, primaryImageOfPage: { '@type': 'ImageObject', url: `${URL_}/og/og-image.jpg`, width: 1200, height: 630 }, video: { '@type': 'VideoObject', name: 'Hyperdash redesign concept', description: 'Leverage piling up around a price, drawn in hairlines.', thumbnailUrl: `${URL_}/og/og-image.jpg`, contentUrl: `${URL_}/og/og-video.mp4`, uploadDate: '2026-12-29', duration: 'PT8S', width: 1200, height: 630 } },
+  { '@type': 'WebPage', '@id': `${URL_}/#page`, url: URL_, name: TITLE, description: DESC, isPartOf: { '@id': `${URL_}/#site` }, about: { '@type': 'Organization', name: 'Hyperdash', url: HD, email: 'support@hyperdash.com' }, primaryImageOfPage: { '@type': 'ImageObject', url: `${URL_}/og/og-image.jpg`, width: 1200, height: 630 }, video: { '@type': 'VideoObject', name: 'Hyperdash redesign concept', description: 'A live-style trading chart with liquidation levels.', thumbnailUrl: `${URL_}/og/og-image.jpg`, contentUrl: `${URL_}/og/og-video.mp4`, uploadDate: '2026-12-29', duration: 'PT8S', width: 1200, height: 630 } },
   { '@type': 'FAQPage', mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
 ] };
 
@@ -48,9 +48,9 @@ export default ({ css, js }) => `<!doctype html>
 <meta name="robots" content="noindex, max-image-preview:large">
 <link rel="canonical" href="${URL_}/"><meta name="theme-color" content="#0a0a0b">
 <meta property="og:type" content="website"><meta property="og:locale" content="en_US"><meta property="og:site_name" content="Hyperdash redesign concept by Finrez"><meta property="og:url" content="${URL_}/"><meta property="og:title" content="${TITLE}"><meta property="og:description" content="${DESC}">
-<meta property="og:image" content="${URL_}/og/og-image.jpg"><meta property="og:image:secure_url" content="${URL_}/og/og-image.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A white price line running through hairlines that turn red where leverage has piled up">
+<meta property="og:image" content="${URL_}/og/og-image.jpg"><meta property="og:image:secure_url" content="${URL_}/og/og-image.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A green and red candle chart with amber bars where leverage would be liquidated">
 <meta property="og:video" content="${URL_}/og/og-video.mp4"><meta property="og:video:url" content="${URL_}/og/og-video.mp4"><meta property="og:video:secure_url" content="${URL_}/og/og-video.mp4"><meta property="og:video:type" content="video/mp4"><meta property="og:video:width" content="1200"><meta property="og:video:height" content="630">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${TITLE}"><meta name="twitter:description" content="${DESC}"><meta name="twitter:image" content="${URL_}/og/og-image.jpg"><meta name="twitter:image:alt" content="A white price line running through hairlines that turn red where leverage has piled up">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${TITLE}"><meta name="twitter:description" content="${DESC}"><meta name="twitter:image" content="${URL_}/og/og-image.jpg"><meta name="twitter:image:alt" content="A green and red candle chart with amber bars where leverage would be liquidated">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest">
 <link rel="preload" href="fonts/figtree-var.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
@@ -66,15 +66,21 @@ export default ({ css, js }) => `<!doctype html>
   <a class="btn quiet" href="${HD}/contact">Contact us</a><a class="btn solid" href="${APP}/#trade/SP500">Open the terminal</a>
 </div></header>
 <main id="main" tabindex="-1">
-  <section class="hero">
-    <div class="in"><h1><span><span>See what moves the market.</span></span> <span><span>Then trade it.</span></span></h1>
-      <div class="under"><p>Live positions, order flow and liquidations for 600+ markets. Equities, commodities, FX and crypto trade from one account, 24/7.</p><p class="ctas"><a class="btn solid big" href="${APP}/#trade/SP500">Open the terminal${arrow}</a><a class="btn big" href="#data">Get the data</a></p></div></div>
-    <figure class="field" id="field">
-      <div class="in top"><div class="pick" role="group" aria-label="Market shown">${['SP500', 'GOLD', 'BTC', 'NVDA', 'EUR'].map((m, i) => `<button data-m="${m}" aria-pressed="${!i}">${{ SP500: 'S&amp;P 500', GOLD: 'Gold', BTC: 'Bitcoin', NVDA: 'Nvidia', EUR: 'Euro' }[m]}</button>`).join('')}</div><p class="now"><b data-px>7,388.4</b><span data-day></span></p></div>
-      <div class="plot"><canvas role="img" aria-label="Thirty days of price running through hairlines that rise and turn red where leverage has piled up"></canvas>
-        <p class="pile" data-pile="above" hidden><b>Shorts break here</b><span></span></p><p class="pile" data-pile="below" hidden><b>Longs break here</b><span></span></p></div>
-      <figcaption class="in"><span data-tip>Each line is a price. It rises where leverage would be liquidated, and turns red where most of it would.</span> <span data-src>Estimated from volume on Hyperliquid over the last 30 days.</span></figcaption>
-    </figure>
+  <section class="hero in">
+    <div class="intro"><h1><span><span>See what moves the market.</span></span> <span><span>Then trade it.</span></span></h1>
+      <div><p>Live positions, order flow and liquidations for 600+ markets. Equities, commodities, FX and crypto trade from one account, 24/7.</p><p class="ctas"><a class="btn solid big" href="${APP}/#trade/SP500">Open the terminal${arrow}</a><a class="btn big" href="#data">Get the data</a></p></div></div>
+    <div class="term" id="term" role="group" aria-label="A working piece of the terminal">
+      <div class="strip-m" role="group" aria-label="Market">${['SP500', 'BTC', 'GOLD', 'NVDA', 'EUR', 'HYPE'].map((id, i) => { const m = MARKETS.find((x) => x.id === id); return `<button data-m="${id}" aria-pressed="${!i}"><b>${id}</b><span data-px>${m.px.toLocaleString('en-US', { minimumFractionDigits: m.dp })}</span><small>${m.name}</small><em data-day></em></button>`; }).join('')}</div>
+      <div class="mk"><p class="mk-n"><b data-t="id">SP500</b><span data-t="name">S&amp;P 500</span><i data-t="lev">50×</i></p><p class="mk-p"><b data-t="px">7,388.4</b><em data-t="day"></em></p><dl><div><dt>24h volume</dt><dd data-t="vol">–</dd></div><div><dt>Open interest</dt><dd data-t="oi">–</dd></div><div><dt>Funding</dt><dd data-t="fund">–</dd></div></dl></div>
+      <div class="plot"><p class="tip" data-t="tip" aria-hidden="true"></p><canvas role="img" aria-label="Candle chart with bars along the price scale where leverage would be liquidated"></canvas></div>
+      <div class="bk"><p class="bk-h"><b>Order book</b><span data-t="spread"></span></p><table aria-label="Order book"><thead><tr><th>Price</th><th>Size, $</th><th>Total, $</th></tr></thead><tbody data-t="asks"></tbody><tbody class="mid"><tr><td data-t="mid">7,388.4</td><td colspan="2"></td></tr></tbody><tbody data-t="bids"></tbody></table></div>
+      <div class="tk" data-long="true"><div class="sides" role="group" aria-label="Direction"><button data-side="long" aria-pressed="true">Long</button><button data-side="short" aria-pressed="false">Short</button></div>
+        <label class="fld"><span>Size</span><i>$</i><input data-t="size" inputmode="decimal" value="5000"></label>
+        <label class="lv"><span>Leverage <b data-t="x">20×</b></span><input data-t="range" type="range" min="1" max="50" value="20"></label>
+        <dl><div class="liq"><dt>Liquidation</dt><dd data-t="liq">–</dd></div><div><dt>Distance</dt><dd data-t="away">–</dd></div><div><dt>Uses</dt><dd data-t="cost">$250</dd></div></dl>
+        <a class="btn go big" data-t="go" href="${APP}/#trade/SP500">Trade it on paper</a></div>
+      <p class="src"><span data-t="live">Connecting to Hyperliquid</span><span>Amber bars show where leverage would be liquidated, estimated from volume.</span></p>
+    </div>
   </section>
 
   <section class="sec in" id="markets"><div class="head"><h2>One account. Every market.</h2><p>They all trade around the clock, so Sunday night counts too.</p></div>
@@ -88,9 +94,9 @@ export default ({ css, js }) => `<!doctype html>
     <p class="fine">Totals from Hyperdash’s cohorts page, December 29, 2026. <a href="${APP}/#cohorts">See them in the terminal</a>.</p></section>
 
   <section class="slab" id="terminal"><div class="in"><h2>A terminal that warns you first.</h2>
-    <p>Chart, order book, trades and positions on one screen, with 15 order types. Red isn’t for sell orders here. It means a position is close to being liquidated, and the fix is one press away.</p>
+    <p>Chart, order book, trades and positions on one screen, with 15 order types. Green and red show direction. Amber means one thing: a position is close to being liquidated, and the fix is one press away.</p>
     <p class="ctas"><a class="btn dark big" href="${APP}/#trade/BTC">Try it with a paper account${arrow}</a></p>
-    <a class="shot" href="${APP}/#trade/BTC" tabindex="-1" aria-hidden="true"><picture><source media="(max-width:560px)" srcset="img/terminal-phone-780.webp" width="780" height="1600"><img src="img/terminal-1200.webp" srcset="img/terminal-1200.webp 1200w, img/terminal-2400.webp 2400w" sizes="(max-width:1360px) 94vw, 1280px" width="2400" height="1500" alt="" loading="lazy" decoding="async"></picture></a></div></section>
+    <a class="shot" href="${APP}/#trade/BTC" tabindex="-1" aria-hidden="true"><picture><source media="(max-width:560px)" srcset="img/trade-phone.webp" width="780" height="1600"><img src="img/trade-1200.webp" srcset="img/trade-1200.webp 1200w, img/trade-2400.webp 2400w" sizes="(max-width:1360px) 94vw, 1280px" width="2400" height="1500" alt="" loading="lazy" decoding="async"></picture></a></div></section>
 
   <section class="sec in" id="execution"><div class="head wide"><h2>Big orders, broken into small ones.</h2><p>Hyperdash algorithms have executed tens of billions of dollars in volume for hundreds of thousands of traders. They come with every account, at no extra cost.</p></div>
     <div class="algos"><p class="algos-h" aria-hidden="true"><span></span><span>You place it</span><span>It’s done</span></p>${GROUPS.map(([g, t]) => `<section><h3>${t}</h3><ul>${ALGOS.filter((a) => a[2] === g).map(([n, d]) => `<li><div><b>${n}</b><span>${d}</span></div>${strip(n)}</li>`).join('')}</ul></section>`).join('')}</div>

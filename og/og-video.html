@@ -1,19 +1,16 @@
 <!doctype html><meta charset="utf-8"><title>OG video source</title>
-<style>@font-face{font-family:Figtree;src:url(../fonts/figtree-var.woff2);font-weight:300 900}body{margin:0;width:1200px;height:630px;overflow:hidden;background:#070708;color:#ededee;font-family:Figtree;position:relative}canvas{position:absolute;inset:0;width:1200px;height:630px}
-.bed{position:absolute;inset:0;background:linear-gradient(#070708 34%,#070708d9 46%,#07070800 66%)}h1{position:absolute;left:56px;top:104px;margin:0;font-size:92px;font-weight:350;letter-spacing:-.045em;line-height:1.02}h1 span{display:block;overflow:hidden;padding:.06em .06em .14em;margin:0 -.06em -.14em}h1 i{display:block;font-style:normal;will-change:transform}
-#mark{position:absolute;left:56px;top:48px}.pile{position:absolute;left:930px;padding:4px 10px;border-radius:9px;background:#070708e0;font-size:19px;line-height:1.3}.pile b{display:block;font-weight:500}.pile span{color:#ff6f51;font-variant-numeric:tabular-nums}</style>
-<canvas id="cv" width="2400" height="1260"></canvas><div class="bed"></div><div id="mark"></div><h1><span><i>See what moves the market.</i></span><span><i>Then trade it.</i></span></h1><p style="position:absolute;left:56px;bottom:30px;margin:0;padding:4px 10px 4px 0;background:#070708e0;font-size:19px;color:#a3a3a8">Redesign concept by Finrez</p><p class="pile" id="up" style="margin:0"></p><p class="pile" id="dn" style="margin:0"></p>
+<style>@font-face{font-family:Figtree;src:url(../fonts/figtree-var.woff2);font-weight:300 900}@font-face{font-family:'Geist Mono';src:url(../fonts/geist-mono-var.woff2);font-weight:100 900}body{margin:0;width:1200px;height:630px;overflow:hidden;background:#0a0a0b;color:#ededee;font-family:Figtree;position:relative}
+#mark{position:absolute;left:48px;top:40px}#by{position:absolute;right:48px;top:36px;margin:0;font-size:19px;color:#a3a3a8}h1{position:absolute;left:46px;top:82px;margin:0;font-size:62px;font-weight:350;letter-spacing:-.04em;line-height:1.1}h1 span{display:block;overflow:hidden;padding:0 .06em .12em;margin:0 -.06em -.12em}h1 i{display:block;font-style:normal;will-change:transform}
+#t{position:absolute;left:48px;top:250px;width:1104px;height:400px;border:1px solid #ffffff33;border-radius:14px 14px 0 0;overflow:hidden}#hd{display:flex;align-items:baseline;gap:12px;height:52px;padding:0 18px;line-height:52px;border-bottom:1px solid #ffffff1a;font-size:18px;color:#a3a3a8;font-variant-numeric:tabular-nums}#hd b{font-weight:600;color:#ededee;font-size:22px}#hd #p{font-weight:500;margin-left:14px}canvas{display:block;width:1104px;height:330px}</style>
+<div id="mark"></div><p id="by">Redesign concept by Finrez</p><h1><span><i>See what moves the market.</i></span><span><i>Then trade it.</i></span></h1><div id="t"><div id="hd"><b>SP500</b>S&amp;P 500<b id="p"></b></div><canvas id="cv" width="2208" height="660"></canvas></div>
 <script type="module">
-import { LOGO, drawField, fieldY, market, model, num, pct, sample } from '../src/engine.js';
-const m = market('SP500'), rows = sample(m), g = model(rows, m.lev, 62), c = cv.getContext('2d'), ease = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3, H = 630; c.scale(2, 2);
+import { LOGO, liquidation, market, model, num, sample } from '../src/engine.js';import { drawChart } from '../src/chart.js';
+const m = market('SP500'), rows = sample(m), g = model(rows, m.lev, 72), c = cv.getContext('2d'), ease = (x) => 1 - (1 - Math.min(1, Math.max(0, x))) ** 3; c.scale(2, 2);
 mark.innerHTML = `<svg viewBox="0 0 145 16" height="21"><path fill="#ededee" fill-rule="evenodd" d="${LOGO}"/><path fill="#ff401a" d="M133 0h12v16h-12z"/></svg>`;
-const off = 170, Y = (p) => off + fieldY(g, H - off, p), put = (el, t, p) => { el.innerHTML = `<b>${t}</b><span>${num(p.price, 1)}, ${pct(p.away * 100, 1)}</span>`; return el; };
-put(up, 'Shorts break here', g.above).style.top = `${Y(g.above.price) - 72}px`; put(dn, 'Longs break here', g.below).style.top = `${Y(g.below.price) + 8}px`;
 window.render = (t) => {
-  const px = m.px * (1 + .0016 * Math.sin(t * 1.1) * ease((t - 2.6) / 2) * ease((7.6 - t) / 1.2)), k = [...rows.slice(0, -1), { ...rows.at(-1), c: px }];
-  c.save(); c.clearRect(0, 0, 1200, 630); c.translate(0, off); drawField(c, 1200, H - off, { ...g, px, k }, { t: t * .9, reveal: ease((t - .1) / 2.4), amp: ease((t - .5) / 2.2), ahead: .24, line: 3 }); c.restore();
-  document.querySelectorAll('h1 i').forEach((e, i) => { e.style.transform = `translate3d(0,${(1 - ease((t - .35 - i * .14) / .9)) * 118}%,0)`; }); mark.style.opacity = ease(t / .5);
-  [up, dn].forEach((e, i) => { const a = ease((t - 2.5 - i * .25) / .6); e.style.opacity = a; e.style.transform = `translate3d(0,${(1 - a) * 12}px,0)`; });
+  const px = m.px * (1 + .0022 * Math.sin(t * 1.15) * ease((t - 2) / 2) * ease((7.6 - t) / 1.4)), lev = 50 - 28 * ease((t - 3) / 3), liq = liquidation(px, lev, true, m.lev);
+  drawChart(c, 1104, 330, { rows, g, px, dp: 1, show: ease((t - .5) / 1.6), marks: t > 2.4 ? [{ price: liq, text: `You’d be liquidated at ${num(liq, 1)}`, warn: true }] : [], volume: 30 }); p.textContent = num(px, 1);
+  document.querySelectorAll('h1 i').forEach((e, i) => { e.style.transform = `translate3d(0,${(1 - ease((t - .2 - i * .12) / .8)) * 118}%,0)`; }); mark.style.opacity = by.style.opacity = ease(t / .4); document.getElementById('t').style.transform = `translate3d(0,${(1 - ease((t - .25) / .9)) * 40}px,0)`; document.getElementById('t').style.opacity = ease((t - .25) / .5);
 };
-render(0); await document.fonts.ready; window.ok = true;
+await document.fonts.load('500 12px Figtree'); await document.fonts.load('400 12px "Geist Mono"'); render(0); await document.fonts.ready; window.ok = true;
 </script>

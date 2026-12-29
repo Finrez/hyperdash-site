@@ -107,7 +107,7 @@ export function model(k, max, rows = 76) {
 }
 
 export const fieldY = (g, h, p) => h - 14 - (p - g.lo) / (g.hi - g.lo) * (h - 48);
-/** The field: price levels as hairlines. They rise where leverage has piled up, and turn red where the pile is tallest. */
+/** The field: price levels as hairlines. They rise where leverage has piled up, and turn amber where the pile is tallest. */
 export function drawField(c, w, h, g, { t = 0, reveal = 1, amp = 1, ahead = .22, ptr = null, line = 2 } = {}) {
   const n = g.k.length, now = w * (1 - ahead), A = Math.min(44, h / g.rows * 4.2), pts = Math.min(n, Math.ceil(now / 5)), extra = Math.ceil(w * ahead / 5), N = pts + extra, X = (i) => i < pts ? i / (pts - 1) * now : now + (i - pts + 1) / extra * (w - now);
   c.clearRect(0, 0, w, h); c.save(); c.beginPath(); c.rect(0, 0, w * reveal, h); c.clip();
@@ -121,7 +121,7 @@ export function drawField(c, w, h, g, { t = 0, reveal = 1, amp = 1, ahead = .22,
       y[i] = base - v[i] * A * (1 + .1 * Math.sin(x * .021 + r * .7 + t * .7)) - Math.sin(x * .013 + r * .33 + t * .35) * .9 * amp - lean * 5;
       pick[i] = Math.round(smooth(.42, 1, v[i]) * 10); if (i) bucket[pick[i]].push(i);
     }
-    bucket.forEach((seg, b) => { if (!seg.length) return; const z = b / 10; c.strokeStyle = `rgba(255,${Math.round(255 - z * 191)},${Math.round(255 - z * 229)},${.26 + z * .6})`; c.beginPath(); for (const i of seg) { if (i === 1 || pick[i - 1] !== b) c.moveTo(X(i - 1), y[i - 1]); c.lineTo(X(i), y[i]); } c.stroke(); });
+    bucket.forEach((seg, b) => { if (!seg.length) return; const z = b / 10; c.strokeStyle = `rgba(255,${Math.round(255 - z * 77)},${Math.round(255 - z * 219)},${.26 + z * .6})`; c.beginPath(); for (const i of seg) { if (i === 1 || pick[i - 1] !== b) c.moveTo(X(i - 1), y[i - 1]); c.lineTo(X(i), y[i]); } c.stroke(); });
   }
   // The price, on a dark bed so the hairlines never touch it
   const path = () => { c.beginPath(); g.k.forEach((k, i) => { const x = i / (n - 1) * now, q = fieldY(g, h, k.c); i ? c.lineTo(x, q) : c.moveTo(x, q); }); };
