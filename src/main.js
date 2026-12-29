@@ -32,7 +32,7 @@ stage($('canvas', plot), (c, w, h, t) => {
 });
 function piles(w, h, ahead) {
   const ys = { above: made.above && fieldY(made, h, made.above.price), below: made.below && fieldY(made, h, made.below.price) }, now = fieldY(made, h, px[shown]);
-  for (const el of $$('.pile', box)) { const p = made[el.dataset.pile]; if (!p) { el.hidden = true; continue; } const up = el.dataset.pile === 'above', y = up ? Math.min(ys.above - 8, now - 34) : Math.max(ys.below + 30, now + 58); el.style.top = `${Math.min(h - 6, Math.max(52, y))}px`; $('span', el).textContent = `${num(p.price, market(shown).dp)}, ${pct(p.away * 100, 1)}`; el.hidden = false; el.style.left = `${Math.min(w * (1 - ahead) + 22, w - el.offsetWidth - (w < 560 ? -8 : 8))}px`; }
+  for (const el of $$('.pile', box)) { const p = made[el.dataset.pile]; if (!p) { el.hidden = true; continue; } const up = el.dataset.pile === 'above', y = up ? Math.min(ys.above - 8, now - 34) : Math.max(ys.below + 30, now + 58); el.style.top = `${Math.min(h - 8, Math.max(60, y))}px`; $('span', el).textContent = `${num(p.price, market(shown).dp)}, ${pct(p.away * 100, 1)}`; el.hidden = false; el.style.left = `${Math.min(w * (1 - ahead) + 22, w - el.offsetWidth - (w < 560 ? -8 : 8))}px`; }
 }
 plot.addEventListener('pointermove', (e) => { const b = plot.getBoundingClientRect(); ptr = { x: e.clientX - b.left, y: e.clientY - b.top }; }); plot.addEventListener('pointerleave', () => { ptr = null; tip.textContent = rest; said = ''; });
 $$('[data-m]', box).forEach((b) => b.addEventListener('click', () => show(b.dataset.m)));
