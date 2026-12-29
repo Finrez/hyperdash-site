@@ -56,28 +56,31 @@ export async function contexts() {
 
 /** A live connection. Calls back with prices and the order book, and falls back to a gentle made-up tape when there's no line. */
 export class Feed {
-  constructor({ onPx, onBook, onState }) { Object.assign(this, { onPx, onBook, onState }); this.coin = null; this.ok = false; this.tries = 0; this.mids = Object.fromEntries(MARKETS.map((m) => [m.id, m.px])); }
+  constructor({ onPx, onBook, onState, onTrades = () => {} }) { Object.assign(this, { onPx, onBook, onState, onTrades }); this.coin = null; this.ok = false; this.tries = 0; this.mids = Object.fromEntries(MARKETS.map((m) => [m.id, m.px])); }
   start() { this.connect(); this.clock = setInterval(() => this.ok || document.hidden || this.fake(), 900); return this; }
   connect() {
     let ws; try { ws = new WebSocket(WS); } catch { return this.lost(); }
     this.ws = ws;
-    ws.onopen = () => { this.tries = 0; this.say({ type: 'allMids' }); this.say({ type: 'allMids', dex: 'xyz' }); if (this.coin) this.say({ type: 'l2Book', coin: this.coin }); this.ping = setInterval(() => ws.readyState === 1 && ws.send('{"method":"ping"}'), 40000); };
+    ws.onopen = () => { this.tries = 0; this.say({ type: 'allMids' }); this.say({ type: 'allMids', dex: 'xyz' }); if (this.coin) this.both('subscribe'); this.ping = setInterval(() => ws.readyState === 1 && ws.send('{"method":"ping"}'), 40000); };
     ws.onmessage = ({ data }) => {
       const { channel, data: d } = JSON.parse(data);
       if (channel === 'allMids') { if (!this.ok) { this.ok = true; this.onState('live'); } const up = {}; for (const m of MARKETS) if (d.mids[m.coin]) up[m.id] = this.mids[m.id] = +d.mids[m.coin]; this.onPx(up); }
+      if (channel === 'trades') { const mine = d.filter((x) => x.coin === this.coin).map((x) => ({ id: x.tid, px: +x.px, sz: +x.sz, buy: x.side === 'B', t: x.time })); if (mine.length) this.onTrades(mine); }
       if (channel === 'l2Book' && d.coin === this.coin) this.onBook({ bids: d.levels[0].map((x) => [+x.px, +x.sz]), asks: d.levels[1].map((x) => [+x.px, +x.sz]) });
     };
     ws.onclose = () => { clearInterval(this.ping); if (!this.dead) this.lost(); };
   }
   lost() { this.ok = false; this.onState('sample'); if (this.tries++ < 6) this.retry = setTimeout(() => this.connect(), 2500 * this.tries); }
   say(subscription, method = 'subscribe') { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ method, subscription })); }
-  watch(id) { const coin = market(id).coin; if (coin === this.coin) return; if (this.coin) this.say({ type: 'l2Book', coin: this.coin }, 'unsubscribe'); this.coin = coin; this.say({ type: 'l2Book', coin }); if (!this.ok) this.fake(); }
+  both(method) { this.say({ type: 'l2Book', coin: this.coin }, method); this.say({ type: 'trades', coin: this.coin }, method); }
+  watch(id) { const coin = market(id).coin; if (coin === this.coin) return; if (this.coin) this.both('unsubscribe'); this.coin = coin; this.both('subscribe'); if (!this.ok) this.fake(); }
   fake() {
     const up = {}; for (const m of MARKETS) up[m.id] = this.mids[m.id] = this.mids[m.id] * (1 + (Math.random() - .5) * .0002);
     this.onPx(up);
     const m = MARKETS.find((k) => k.coin === this.coin); if (!m) return;
     const tick = 10 ** -m.dp, p = Math.round(up[m.id] / tick) * tick, side = (s) => Array.from({ length: 20 }, (_, i) => [p + s * tick * (i + (s > 0 ? 1 : 0)), (.2 + Math.random() ** 3 * 4) * 60000 / m.px]);
     this.onBook({ bids: side(-1), asks: side(1) });
+    if (Math.random() > .35) { const buy = Math.random() > .5; this.onTrades([{ id: Date.now() + Math.random(), px: p + (buy ? tick : 0), sz: (.05 + Math.random() ** 4 * 5) * 20000 / m.px, buy, t: Date.now() }]); }
   }
   stop() { this.dead = true; clearInterval(this.clock); clearInterval(this.ping); clearTimeout(this.retry); this.ws?.close(); }
 }
@@ -127,29 +130,6 @@ export function drawField(c, w, h, g, { t = 0, reveal = 1, amp = 1, ahead = .22,
   c.setLineDash([2, 5]); c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.moveTo(now, py); c.lineTo(w, py); c.stroke(); c.setLineDash([]);
   c.fillStyle = '#0a0a0b'; c.beginPath(); c.arc(now, py, 9, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(now, py, 5, 0, 7); c.fill();
   c.restore();
-}
-
-const TAU = Math.PI * 2, rise = (p) => .12 + .88 * p ** 1.3 * (1 - p ** 14);
-/** Command Center's ring. Each flare is something you hold, and it burns red as it nears liquidation. */
-export function drawRing(c, w, h, R, t, flares, arc = 1, amp = 1) {
-  const N = w < 480 ? 360 : 540, LINES = 30, spin = t / 80 * TAU, cx = w / 2, cy = h / 2, hot = new Float32Array(N + 1), tint = new Float32Array(N + 1), x = new Float32Array(N + 1), y = new Float32Array(N + 1);
-  c.clearRect(0, 0, w, h);
-  for (let i = 0; i <= N; i++) for (const f of flares) { let d = Math.abs(i / N * TAU - f.a); if (d > Math.PI) d = TAU - d; hot[i] += f.heat * Math.exp(-((d / .105) ** 2)); tint[i] += f.heat * (f.red || 0) * Math.exp(-((d / .21) ** 2)); }
-  c.globalAlpha = amp;
-  if (amp > 0) for (let k = 0; k < LINES; k++) {
-    const q = k / (LINES - 1), base = R * (.88 + q * .2), depth = smooth(.02, .8, q), bucket = Array.from({ length: 13 }, () => []), pick = new Int8Array(N + 1);
-    for (let i = 0; i <= N; i++) {
-      const p = i / N, a = p * TAU, s = a - spin, n = Math.sin(3 * s + k * .12 + t * .14) * .4 + Math.sin(11 * s - k * .2 - t * .2 + 1.7) * .35 + Math.sin(37 * s + k * .55 + t * .36) * .3 + Math.sin(83 * s - k * .9 + t * .56) * .25;
-      const r = base + n * R * (.002 + .034 * rise(p)) + hot[i] * q * R * .3 * (.6 + .55 * rise(p)) * (.34 + .66 * Math.abs(n));
-      x[i] = cx + Math.sin(a) * r; y[i] = cy - Math.cos(a) * r; pick[i] = Math.round(depth * smooth(.04, 1, tint[i]) * 12); if (i) bucket[pick[i]].push(i);
-    }
-    c.lineWidth = .7; const aw = .52 - q * .36, ar = .35 + q * .5;
-    bucket.forEach((seg, b) => { if (!seg.length) return; const z = b / 12; c.strokeStyle = `rgba(255,${Math.round(255 - z * 191)},${Math.round(255 - z * 229)},${aw + (ar - aw) * z})`; c.beginPath(); for (const i of seg) { if (i === 1 || pick[i - 1] !== b) c.moveTo(x[i - 1], y[i - 1]); c.lineTo(x[i], y[i]); } c.stroke(); });
-  }
-  c.globalAlpha = 1; c.lineWidth = 1; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.arc(cx, cy, R * .865, -Math.PI / 2, -Math.PI / 2 + arc * TAU); c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,.22)'; c.beginPath();
-  for (let i = 0; i < 180 * arc; i++) { const a = i / 180 * TAU, l = i % 15 ? 3 : 8; c.moveTo(cx + Math.sin(a) * R * .8, cy - Math.cos(a) * R * .8); c.lineTo(cx + Math.sin(a) * (R * .8 - l), cy - Math.cos(a) * (R * .8 - l)); }
-  c.stroke();
 }
 
 /** Wallets grouped by profit and by size, as Hyperdash showed them on Dec 29, 2026. Money in millions of dollars. */

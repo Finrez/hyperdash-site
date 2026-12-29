@@ -10,7 +10,7 @@ A redesign concept by [Finrez](https://finrez.xyz) for [hyperdash.com](https://h
 
 Hyperdash can see where leverage breaks. Its homepage shows a dashboard, like every other trading site, and leaves that out of the first screen. This one opens on it: thirty days of price running through hairlines that rise, and turn red, where positions would be liquidated.
 
-The design system, tone and motion come from Command Center: black, white and hairlines, Figtree, glass controls, the ring, plain two-beat headlines, and red saved for whatever needs a person. In trading, that's liquidation.
+The design system, tone and motion come from Command Center: black, white and hairlines, Figtree, glass controls, plain two-beat headlines, and red saved for whatever needs a person. In trading, that's liquidation.
 
 **Brand read.** Exact, fast, sure of its data. They're proudest of seeing every wallet, fill and position, and of their algorithms. **Positioning:** calm where competitors flash; lead with what only Hyperdash can see. **Right:** real numbers, big quiet type, one signal color. **Wrong:** neon, coins, red and green everywhere.
 
@@ -39,6 +39,7 @@ The design system, tone and motion come from Command Center: black, white and ha
 - Cohorts on one line, short to the left and long to the right.
 - All 15 order types drawn as marks on a line, so you can see how each works.
 - Data pricing as one question instead of a five-column table. Monthly or yearly.
+- The redesigned terminal, shown as it is: chart, book, trades and positions on one screen.
 - FAQ answers in the page, a skip link, reduced motion, a real phone menu and a tab bar.
 
 ## What's real

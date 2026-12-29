@@ -1,4 +1,4 @@
-import { Feed, candles, contexts, drawField, drawRing, fieldY, market, model, num, pct } from './engine.js';
+import { Feed, candles, contexts, drawField, fieldY, market, model, num, pct } from './engine.js';
 
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
 const day = {}, px = {};
@@ -53,8 +53,13 @@ function price() {
 }
 need.addEventListener('input', price); $$('[data-bill]').forEach((b) => b.addEventListener('click', () => { bill = b.dataset.bill; $$('[data-bill]').forEach((x) => x.setAttribute('aria-pressed', x === b)); price(); })); price();
 
-/* The ring at the end */
-stage($('.end canvas'), (c, w, h, t) => drawRing(c, w, h, Math.min(w * .44, h * .42), t, [{ a: .9, heat: 1.3, red: 1 }, { a: 2.6, heat: .7 }, { a: 4.1, heat: .5 }, { a: 5.4, heat: .8 }]));
+/* The last thirty days as candles, under the closing words. The newest one keeps moving. */
+stage($('.end canvas'), (c, w, h) => {
+  c.clearRect(0, 0, w, h); if (!got) return; const n = Math.min(got.rows.length, Math.floor(w / 11)), k = got.rows.slice(-n).map((x) => ({ ...x })), z = k.at(-1); z.c = px[shown]; z.h = Math.max(z.h, z.c); z.l = Math.min(z.l, z.c);
+  const lo = Math.min(...k.map((x) => x.l)), hi = Math.max(...k.map((x) => x.h)), Y = (p) => 24 + (hi - p) / (hi - lo) * (h - 60), bw = (w - 40) / n;
+  k.forEach((x, i) => { const X = i * bw + bw / 2, up = x.c >= x.o, a = .16 + .5 * (i / n) ** 2, y0 = Y(Math.max(x.o, x.c)), y1 = Y(Math.min(x.o, x.c)), b = bw * .6; c.strokeStyle = c.fillStyle = 'rgba(255,255,255,' + (up ? a : a * .75) + ')'; c.lineWidth = 1; c.beginPath(); c.moveTo(X, Y(x.h)); c.lineTo(X, y0); c.moveTo(X, y1); c.lineTo(X, Y(x.l)); c.stroke(); up ? c.fillRect(X - b / 2, y0, b, Math.max(1, y1 - y0)) : c.strokeRect(X - b / 2, y0, b, Math.max(1, y1 - y0)); });
+  c.setLineDash([2, 5]); c.strokeStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(0, Y(z.c)); c.lineTo(w, Y(z.c)); c.stroke(); c.setLineDash([]);
+});
 
 /* The menu */
 const burger = $('.burger'), menu = $('#menu'), toggle = (open, back) => { burger.setAttribute('aria-expanded', open); menu.dataset.open = open; if (open) $('a', menu).focus(); else if (back) burger.focus(); };
