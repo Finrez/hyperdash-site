@@ -16,11 +16,11 @@ function stage(cv, draw) {
 }
 
 /* The terminal at the top */
-const box = $('#term'), T = (k) => $(`[data-t=${k}]`, box), tabsM = $$('[data-m]', box), tk = $('.tk', box), ctx = {}; let shown = 'SP500', got = null, made = null, born = 0, ptr = null, long = true, legend = '';
+const box = $('#term'), T = (k) => $(`[data-t=${k}]`, box), tabsM = $$('[data-m]', box), tk = $('.tk', box), ctx = {}; let shown = 'SP500', got = null, made = null, ptr = null, long = true, legend = '';
 const lev = () => +T('range').value, liq = () => liquidation(px[shown], lev(), long, market(shown).lev);
 async function show(m) {
   const mk = market(m); shown = m; tabsM.forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === m)); got = null; T('id').textContent = m; T('name').textContent = mk.name; T('lev').textContent = `${mk.lev}×`; T('go').href = `https://hyperdash-app.vercel.app/#trade/${m}`; T('asks').textContent = T('bids').textContent = '';
-  T('range').max = mk.lev; feed.watch(m); label(); const d = await candles(mk, '4h', 180); if (shown !== m) return; got = d; made = model(d.rows, mk.lev, 72); born = 0; px[m] ??= d.rows.at(-1).c; label();
+  T('range').max = mk.lev; feed.watch(m); label(); const d = await candles(mk, '4h', 180); if (shown !== m) return; got = d; made = model(d.rows, mk.lev, 72); px[m] ??= d.rows.at(-1).c; label();
 }
 function label() {
   const m = market(shown), p = px[shown] ?? m.px, x = ctx[shown], x1 = lev(), size = +T('size').value.replace(/[^\d.]/g, '') || 0, none = long && x1 === 1;
@@ -33,8 +33,8 @@ function book({ bids, asks }) {
   T('asks').innerHTML = a.map(row).reverse().join(''); T('bids').innerHTML = b.map(row).join(''); T('spread').textContent = a[0] && b[0] ? `Spread ${num(Math.max(0, a[0][0] - b[0][0]), m.dp)}` : '';
 }
 const feed = new Feed({ onPx: (up) => { Object.assign(px, up); label(); quote(); }, onBook: book, onState: (s) => { T('live').textContent = s === 'live' ? 'Live from Hyperliquid' : 'Sample prices, because Hyperliquid can’t be reached right now'; T('live').dataset.on = s === 'live'; } });
-stage($('canvas', box), (c, w, h, t) => {
-  if (!got) return c.clearRect(0, 0, w, h); const m = market(shown); born ||= t; const e = calm ? 1 : Math.min(1, (t - born) / .7), k = drawChart(c, w, h, { rows: got.rows, g: made, px: px[shown], dp: m.dp, ptr, show: 1 - (1 - e) ** 3, marks: lev() === 1 && long ? [] : [{ price: liq(), text: `You’d be liquidated at ${num(liq(), m.dp)}`, warn: true }], volume: h < 340 ? 28 : 44 });
+stage($('canvas', box), (c, w, h) => {
+  if (!got) return c.clearRect(0, 0, w, h); const m = market(shown); const k = drawChart(c, w, h, { rows: got.rows, g: made, px: px[shown], dp: m.dp, ptr, marks: lev() === 1 && long ? [] : [{ price: liq(), text: `You’d be liquidated at ${num(liq(), m.dp)}`, warn: true }], volume: h < 340 ? 28 : 44 });
   const say = `O ${num(k.o, m.dp)}  H ${num(k.h, m.dp)}  L ${num(k.l, m.dp)}  C ${num(k.c, m.dp)}`; if (say !== legend) T('tip').textContent = legend = say;
 });
 const plot = $('.plot', box); plot.addEventListener('pointermove', (e) => { const b = plot.getBoundingClientRect(); ptr = { x: e.clientX - b.left, y: e.clientY - b.top }; }); plot.addEventListener('pointerleave', () => { ptr = null; });
