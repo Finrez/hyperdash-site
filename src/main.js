@@ -4,6 +4,8 @@ import { drawChart } from './chart.js';
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], calm = matchMedia('(prefers-reduced-motion: reduce)').matches, root = document.documentElement;
 const day = {}, px = {};
 const moved = (m) => day[m] ? (px[m] / day[m] - 1) * 100 : null;
+/* A price tints for a moment when it moves, then settles. The number itself is never held back. */
+const seen = new WeakMap(); const tint = (el, id, p) => { const w = seen.get(el), now = performance.now(), d = p - (w?.p ?? p); if (!w || w.id !== id) return seen.set(el, { id, p, at: 0 }); w.p = p; if (!d || calm || document.hidden || now - w.at < 900) return; w.at = now; const color = `var(--${d > 0 ? 'up' : 'down'})`; el.animate([{ color }, { color, offset: .3 }, {}], { duration: 800, easing: 'ease-out' }); };
 const change = (el, m, after = ' today') => { const d = moved(m); el.textContent = d === null ? '' : pct(d) + after; el.dataset.up = d === null ? '' : d >= 0; };
 
 /* A canvas that stays sharp, and rests when nobody can see it */
@@ -20,12 +22,12 @@ const box = $('#term'), T = (k) => $(`[data-t=${k}]`, box), tabsM = $$('[data-m]
 const lev = () => +T('range').value, liq = () => liquidation(px[shown], lev(), long, market(shown).lev);
 async function show(m) {
   const mk = market(m); shown = m; tabsM.forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === m)); got = null; T('id').textContent = m; T('name').textContent = mk.name; T('lev').textContent = `${mk.lev}×`; T('go').href = `https://hyperdash-app.vercel.app/#trade/${m}`; T('asks').textContent = T('bids').textContent = '';
-  T('range').max = mk.lev; feed.watch(m); label(); const d = await candles(mk, '4h', 180); if (shown !== m) return; got = d; made = model(d.rows, mk.lev, 72); px[m] ??= d.rows.at(-1).c; label();
+  T('range').max = mk.lev; feed.watch(m); label(); const d = await candles(mk, '4h', 180); if (shown !== m) return; if (!got && !calm) $('canvas', box).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'ease-out' }); got = d; made = model(d.rows, mk.lev, 72); px[m] ??= d.rows.at(-1).c; label();
 }
 function label() {
   const m = market(shown), p = px[shown] ?? m.px, x = ctx[shown], x1 = lev(), size = +T('size').value.replace(/[^\d.]/g, '') || 0, none = long && x1 === 1;
-  tabsM.forEach((b) => { const k = market(b.dataset.m); $('[data-px]', b).textContent = num(px[k.id] ?? k.px, k.dp); change($('[data-day]', b), k.id, ''); });
-  T('px').textContent = T('mid').textContent = num(p, m.dp); change(T('day'), shown, ''); if (x) { T('vol').textContent = big(x.vol); T('oi').textContent = big(x.oi); T('fund').textContent = pct(x.fund * 100, 4); }
+  tabsM.forEach((b) => { const k = market(b.dataset.m); const e = $('[data-px]', b), v = px[k.id] ?? k.px; e.textContent = num(v, k.dp); tint(e, k.id, v); change($('[data-day]', b), k.id, ''); });
+  T('px').textContent = T('mid').textContent = num(p, m.dp); tint(T('px'), shown, p); change(T('day'), shown, ''); if (x) { T('vol').textContent = big(x.vol); T('oi').textContent = big(x.oi); T('fund').textContent = pct(x.fund * 100, 4); }
   px[shown] ??= p; T('x').textContent = `${x1}×`; T('range').style.setProperty('--p', `${(x1 - 1) / (m.lev - 1) * 100}%`); T('liq').textContent = none ? 'None' : num(liq(), m.dp); T('away').textContent = none ? '–' : `${(Math.abs(liq() / p - 1) * 100).toFixed(1)}% ${long ? 'below' : 'above'}`; T('cost').textContent = `$${num(size / x1, 0)}`;
 }
 function book({ bids, asks }) {
@@ -49,10 +51,11 @@ words.forEach((a) => { a.addEventListener('pointerenter', () => light(a.dataset.
 $$('.tabs button').forEach((b) => b.addEventListener('click', () => { $$('.tabs button').forEach((x) => x.setAttribute('aria-pressed', x === b)); let first; $$('.words li').forEach((l) => { const ok = b.dataset.c === 'Everything' || l.dataset.c === b.dataset.c; l.dataset.out = !ok; $('a', l).tabIndex = ok ? 0 : -1; if (ok) first ??= $('a', l).dataset.m; }); light(first); }));
 
 /* The price of data */
-let bill = 'month'; const need = $('#need'), p = (k) => $(`[data-p=${k}]`);
+let bill = 'month', rate = null; const need = $('#need'), p = (k) => $(`[data-p=${k}]`);
 function price() {
   const [name, a, save, cred, req, more, rps, , hist, logs] = PLANS[+need.value], ask = !a; need.style.setProperty('--p', `${need.value * 25}%`); need.setAttribute('aria-valuetext', name);
-  p('cost').textContent = ask ? 'Ask' : `$${(bill === 'month' ? a : a * 12 - save).toLocaleString('en-US')}`; p('cost').dataset.n = p('cost').textContent.length; p('per').textContent = ask ? 'us about Enterprise' : `a ${bill} on ${name}`;
+  const now = ask ? 'Ask' : `$${(bill === 'month' ? a : a * 12 - save).toLocaleString('en-US')}`, amount = ask ? 1e9 : bill === 'month' ? a : a * 12 - save; if (rate !== null && now !== p('cost').textContent && !calm) p('cost').animate([{ opacity: 0, translate: `0 ${amount > rate ? 14 : -14}%` }, { opacity: 1, translate: '0 0' }], { duration: 420, easing: 'cubic-bezier(.2,.7,.2,1)' }); rate = amount;
+  p('cost').textContent = now; p('cost').dataset.n = p('cost').textContent.length; p('per').textContent = ask ? 'us about Enterprise' : `a ${bill} on ${name}`;
   Object.entries({ req: `${req[0].toUpperCase() + req.slice(1)} order book requests`, cred, more, rps, hist, logs }).forEach(([k, v]) => { p(k).textContent = v; }); p('cta').textContent = ask ? 'Contact us' : 'Get an API key'; p('cta').href = ask ? 'https://hyperdash.com/contact' : 'https://console.hyperdash.com';
 }
 need.addEventListener('input', price); $$('[data-bill]').forEach((b) => b.addEventListener('click', () => { bill = b.dataset.bill; $$('[data-bill]').forEach((x) => x.setAttribute('aria-pressed', x === b)); price(); })); price();
@@ -65,12 +68,16 @@ stage($('.end canvas'), (c, w, h) => {
   c.setLineDash([2, 5]); c.strokeStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.moveTo(0, Y(z.c)); c.lineTo(w, Y(z.c)); c.stroke(); c.setLineDash([]);
 });
 
+/* Glass buttons catch the light under the pointer */
+if (matchMedia('(hover: hover)').matches) addEventListener('pointermove', (e) => { const b = e.target.closest?.('.btn'); if (!b) return; const r = b.getBoundingClientRect(); b.style.setProperty('--mx', `${e.clientX - r.left}px`); b.style.setProperty('--my', `${e.clientY - r.top}px`); }, { passive: true });
+
 /* The menu */
 const burger = $('.burger'), menu = $('#menu'), toggle = (open, back) => { burger.setAttribute('aria-expanded', open); menu.dataset.open = open; if (open) $('a', menu).focus(); else if (back) burger.focus(); };
 burger.addEventListener('click', () => toggle(burger.getAttribute('aria-expanded') !== 'true', true)); menu.addEventListener('click', (e) => e.target.closest('a') && toggle(false)); addEventListener('keydown', (e) => e.key === 'Escape' && menu.dataset.open === 'true' && toggle(false, true));
 $('[data-year]').textContent = new Date().getFullYear();
 
 /* Sections arrive once, a beat apart. Anything passed on the way down is simply there. */
+const glass = document.createElement('i'); glass.className = 'glide'; glass.hidden = true; $('.tabbar').prepend(glass);
 const parts = $$('.sec .head>*, .words, .tabs, .quote, .lean li, .slab .in>*, .algos section, .price>*, .rows>*, .faq>h2, .faq details, .end>div>*'), tabs = $$('.tabbar a:not(.btn)'); let busy = false;
 if (!calm) { root.classList.add('motion'); }
 function look() {
@@ -79,6 +86,7 @@ function look() {
   parts.filter((x) => x.classList.contains('go')).forEach((x) => x.classList.add('here'));
   for (let i = parts.length - 1; i >= 0; i--) if (parts[i].classList.contains('here')) parts.splice(i, 1);
   let cur = ''; for (const s of $$('main section[id]')) if (s.getBoundingClientRect().top < H * .4) cur = s.id;
+  const at = tabs.find((a) => a.hash === `#${cur}`); if (at && at.offsetWidth) { const l = at.offsetLeft, was = glass.hidden ? null : glass.offsetLeft; glass.dataset.go = was === null ? 'set' : l > was ? 'right' : 'left'; glass.hidden = false; glass.style.left = `${l}px`; glass.style.right = `${glass.parentElement.clientWidth - l - at.offsetWidth}px`; } else glass.hidden = true;
   tabs.forEach((a) => { const hit = a.hash === `#${cur}`; a.classList.toggle('on', hit); hit ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'); });
 }
 const ask = () => { if (!busy) { busy = true; requestAnimationFrame(look); } }; addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); look();

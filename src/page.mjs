@@ -85,7 +85,7 @@ export default ({ css, js }) => `<!doctype html>
 
   <section class="sec in" id="markets"><div class="head"><h2>One account. Every market.</h2><p>They all trade around the clock, so Sunday night counts too.</p></div>
     <div class="tabs" role="group" aria-label="Kind of market">${CLASSES.map((c, i) => `<button data-c="${c}" aria-pressed="${!i}">${c}</button>`).join('')}</div>
-    <ul class="words">${MARKETS.map((m) => `<li data-c="${m.cls}"><a href="${APP}/#trade/${m.id}" data-m="${m.id}"><span>${m.name}</span></a></li>`).join('')}</ul>
+    <ul class="words">${MARKETS.map((m, i) => `<li data-c="${m.cls}" style="--i:${i}"><a href="${APP}/#trade/${m.id}" data-m="${m.id}"><span>${m.name}</span></a></li>`).join('')}</ul>
     <p class="quote" aria-live="off"><b data-q="name">S&amp;P 500</b><span data-q="px">7,388.4</span><span data-q="day"></span><span data-q="lev">Up to 50× leverage</span></p>
     <p class="fine">${MARKETS.length} of 600+ markets.</p></section>
 
@@ -96,7 +96,7 @@ export default ({ css, js }) => `<!doctype html>
   <section class="slab" id="terminal"><div class="in"><h2>A terminal that warns you first.</h2>
     <p>Chart, order book, trades and positions on one screen, with 15 order types. Green and red show direction. Amber means one thing: a position is close to being liquidated, and the fix is one press away.</p>
     <p class="ctas"><a class="btn dark big" href="${APP}/#trade/BTC">Try it with a paper account${arrow}</a></p>
-    <a class="shot" href="${APP}/#trade/BTC" tabindex="-1" aria-hidden="true"><picture><source media="(max-width:560px)" srcset="img/desk-phone.webp" width="780" height="1600"><img src="img/desk-1200.webp" srcset="img/desk-1200.webp 1200w, img/desk-2400.webp 2400w" sizes="(max-width:1360px) 94vw, 1280px" width="2400" height="1500" alt="" loading="lazy" decoding="async"></picture></a></div></section>
+    <a class="shot" href="${APP}/#trade/BTC" tabindex="-1" aria-hidden="true"><picture><source media="(max-width:560px)" srcset="img/iphone.webp" width="900" height="1840"><img src="img/desk-1200.webp" srcset="img/desk-1200.webp 1200w, img/desk-2400.webp 2400w" sizes="(max-width:1360px) 94vw, 1280px" width="2400" height="1500" alt="" loading="lazy" decoding="async"></picture></a></div></section>
 
   <section class="sec in" id="execution"><div class="head wide"><h2>Big orders, broken into small ones.</h2><p>Hyperdash algorithms have executed tens of billions of dollars in volume for hundreds of thousands of traders. They come with every account, at no extra cost.</p></div>
     <div class="algos"><p class="algos-h" aria-hidden="true"><span></span><span>You place it</span><span>It’s done</span></p>${GROUPS.map(([g, t]) => `<section><h3>${t}</h3><ul>${ALGOS.filter((a) => a[2] === g).map(([n, d]) => `<li><div><b>${n}</b><span>${d}</span></div>${strip(n)}</li>`).join('')}</ul></section>`).join('')}</div>

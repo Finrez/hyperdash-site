@@ -16,6 +16,8 @@ The design system, tone and motion come from Command Center: black, white and ha
 
 **Brand tier: keep, moved onto Command Center's system.** The wordmark and its block are unchanged. Geist Mono stays for figures, BDO Grotesk becomes Figtree, and the light warm gray becomes near-black, which is what their product already uses. No brand board: the direction was given.
 
+**Motion.** The terminal and sections arrive once, a beat apart. Controls answer at once, prices tint when they move, and nothing is counted up or held back. Everything stops for people who ask for reduced motion.
+
 **Composition.** Headline and buttons in one row, then the terminal at full width. Others in the category show a picture of a terminal; this one works.
 
 ## What the audit found (Dec 29, 2026)
